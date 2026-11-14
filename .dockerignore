@@ -1,0 +1,9 @@
+.git
+.git.*
+.gradle
+build
+out
+.idea
+*.iml
+docs
+scripts

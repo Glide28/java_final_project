@@ -1,0 +1,58 @@
+openapi: 3.0.3
+info:
+  title: Media Portal CMS API
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080/api
+paths:
+  /auth/register:
+    post:
+      summary: Register an editor
+      responses:
+        '201': {description: Editor created}
+  /contents:
+    get:
+      summary: List content
+      responses:
+        '200': {description: Content list}
+    post:
+      summary: Create content
+      security: [{basicAuth: []}]
+      responses:
+        '201': {description: Content created}
+  /contents/{id}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer, format: int64}}
+    get:
+      summary: Get content
+      responses:
+        '200': {description: Content item}
+    put:
+      summary: Update content
+      security: [{basicAuth: []}]
+      responses:
+        '200': {description: Content updated}
+    delete:
+      summary: Delete content
+      security: [{basicAuth: []}]
+      responses:
+        '204': {description: Content deleted}
+  /contents/{id}/view:
+    get:
+      summary: Open content and record a view in Redis
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, format: int64}}
+      responses:
+        '200': {description: Content item}
+  /analytics/top:
+    get:
+      summary: Top content by Redis ZSET score
+      parameters:
+        - {name: limit, in: query, schema: {type: integer, default: 10}}
+      responses:
+        '200': {description: Popular content}
+components:
+  securitySchemes:
+    basicAuth:
+      type: http
+      scheme: basic
