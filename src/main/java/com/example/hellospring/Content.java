@@ -2,11 +2,15 @@ package com.example.hellospring;
 
 import jakarta.persistence.*;
 
+import java.io.Serial;
+import java.io.Serializable;
 import java.time.Instant;
 
 @Entity
 @Table(name = "contents")
-public class Content {
+public class Content implements Serializable {
+    @Serial
+    private static final long serialVersionUID = 1L;
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
