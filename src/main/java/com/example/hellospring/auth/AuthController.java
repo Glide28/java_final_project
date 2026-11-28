@@ -1,11 +1,13 @@
-package com.example.hellospring;
+package com.example.hellospring.auth;
 
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Locale;
 import java.util.Map;
+import static java.nio.charset.StandardCharsets.UTF_8;
 
 @RestController
 @RequestMapping("/auth")
@@ -21,9 +23,9 @@ public class AuthController {
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
     public Map<String, String> register(@Valid @RequestBody RegistrationRequest request) {
-        String email = request.email().trim().toLowerCase();
-        if (users.existsByEmailIgnoreCase(email)) {
-            throw new IllegalArgumentException("User already exists");
+        String email = request.email().trim().toLowerCase(Locale.ROOT);
+        if (request.password().getBytes(UTF_8).length > 72) {
+            throw new IllegalArgumentException("Password must be at most 72 UTF-8 bytes");
         }
         users.save(new PortalUser(email, encoder.encode(request.password())));
         return Map.of("email", email);

@@ -12,9 +12,26 @@ paths:
         '201': {description: Editor created}
   /contents:
     get:
-      summary: List content
+      summary: List content, sorted by ID
+      parameters:
+        - {name: page, in: query, schema: {type: integer, minimum: 0, default: 0}}
+        - {name: size, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
       responses:
-        '200': {description: Content list}
+        '200':
+          description: A page of content
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/Content'}
+                  page: {type: integer}
+                  size: {type: integer}
+                  totalElements: {type: integer, format: int64}
+                  totalPages: {type: integer}
+        '400': {description: Invalid page or size}
     post:
       summary: Create content
       security: [{basicAuth: []}]
@@ -51,7 +68,21 @@ paths:
         - {name: limit, in: query, schema: {type: integer, default: 10}}
       responses:
         '200': {description: Popular content}
+        '503': {description: Popularity ranking is temporarily unavailable}
 components:
+  schemas:
+    Content:
+      type: object
+      properties:
+        id: {type: integer, format: int64}
+        type: {type: string, enum: [ARTICLE, VIDEO, PODCAST]}
+        title: {type: string}
+        body: {type: string, nullable: true}
+        author: {type: string, nullable: true}
+        publishedAt: {type: string, format: date-time, nullable: true}
+        url: {type: string, nullable: true}
+        durationSeconds: {type: integer, nullable: true}
+        episodes: {type: string, nullable: true}
   securitySchemes:
     basicAuth:
       type: http

@@ -1,4 +1,4 @@
-package com.example.hellospring;
+package com.example.hellospring.auth;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

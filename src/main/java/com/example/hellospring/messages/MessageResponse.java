@@ -1,4 +1,4 @@
-package com.example.hellospring;
+package com.example.hellospring.messages;
 
 import java.time.LocalDateTime;
 

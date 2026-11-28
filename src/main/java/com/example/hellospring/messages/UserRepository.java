@@ -1,4 +1,4 @@
-package com.example.hellospring;
+package com.example.hellospring.messages;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
