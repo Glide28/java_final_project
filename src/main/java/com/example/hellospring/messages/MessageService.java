@@ -2,6 +2,8 @@ package com.example.hellospring.messages;
 
 import com.example.hellospring.web.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -55,10 +57,10 @@ public class MessageService {
 
     private void validateRequest(CreateMessageRequest request) {
         if (request == null || request.content() == null || request.content().isBlank()) {
-            throw new IllegalArgumentException("Message content must not be empty");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Message content must not be empty");
         }
         if (request.username() == null || request.username().isBlank()) {
-            throw new IllegalArgumentException("Username must not be empty");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Username must not be empty");
         }
     }
 }

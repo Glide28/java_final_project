@@ -1,8 +1,8 @@
 package com.example.hellospring.content;
 
+import com.example.hellospring.redis.RedisCircuit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.dao.DataAccessException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;
@@ -16,45 +16,41 @@ class ContentCache {
     private static final Duration TTL = Duration.ofSeconds(60);
     private final StringRedisTemplate redis;
     private final ObjectMapper json;
+    private final RedisCircuit circuit;
 
-    ContentCache(StringRedisTemplate redis, ObjectMapper json) {
+    ContentCache(StringRedisTemplate redis, ObjectMapper json, RedisCircuit circuit) {
         this.redis = redis;
         this.json = json;
+        this.circuit = circuit;
     }
 
-    ContentResponse get(long id, String revision) {
+    ContentResponse get(long id) {
+        String value = circuit.execute(() -> redis.opsForValue().get(key(id)), null);
+        if (value == null) {
+            return null;
+        }
         try {
-            String value = redis.opsForValue().get(key(id, revision));
-            return value == null ? null : json.readValue(value, ContentResponse.class);
-        } catch (DataAccessException | JacksonException failure) {
-            log.warn("Could not read content {} from Redis: {}", id, failure.getClass().getSimpleName());
+            return json.readValue(value, ContentResponse.class);
+        } catch (JacksonException failure) {
+            log.warn("Invalid cached JSON for content {}", id);
             return null;
         }
     }
 
-    void save(ContentResponse value, String revision) {
-        if (revision == null) {
-            return;
-        }
+    void save(ContentResponse value) {
         try {
-            redis.opsForValue().set(key(value.id(), revision), json.writeValueAsString(value), TTL);
-        } catch (DataAccessException | JacksonException failure) {
-            log.warn("Could not cache content {} in Redis: {}", value.id(), failure.getClass().getSimpleName());
+            String serialized = json.writeValueAsString(value);
+            circuit.execute(() -> redis.opsForValue().setIfAbsent(key(value.id()), serialized, TTL), false);
+        } catch (JacksonException failure) {
+            log.warn("Could not serialize content {}", value.id());
         }
     }
 
-    void remove(long id, String revision) {
-        if (revision == null) {
-            return;
-        }
-        try {
-            redis.delete(key(id, revision));
-        } catch (DataAccessException failure) {
-            log.warn("Could not evict content {} from Redis: {}", id, failure.getClass().getSimpleName());
-        }
+    void remove(long id) {
+        circuit.execute(() -> redis.delete(key(id)), false);
     }
 
-    private String key(long id, String revision) {
-        return "cms:content:v2:" + id + ":" + revision;
+    private String key(long id) {
+        return "cms:content:v3:" + id;
     }
 }

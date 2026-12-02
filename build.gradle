@@ -38,13 +38,23 @@ dependencies {
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
 	testImplementation 'org.springframework.security:spring-security-test'
+	testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
 tasks.register('runTestDataInitializer', Exec) {
 	group = 'application'
 	description = 'Добавляет тестовое сообщение через POST /api/messages'
-	commandLine 'curl.exe', '-X', 'POST', 'http://localhost:8080/api/messages',
+	// curl prompts for the editor's password instead of putting it in process arguments.
+	standardInput = System.in
+	doFirst {
+		def editor = providers.environmentVariable('CMS_EDITOR_EMAIL').orNull
+		if (!editor) {
+			throw new GradleException('Set CMS_EDITOR_EMAIL to a registered editor email')
+		}
+		args '--user', editor
+	}
+	commandLine 'curl.exe', '--fail-with-body', '-X', 'POST', 'http://localhost:8080/api/messages',
 		'-H', 'Content-Type: application/json', '--data-binary', '@scripts/test-message.json'
 }
 

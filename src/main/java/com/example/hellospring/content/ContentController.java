@@ -1,10 +1,14 @@
 package com.example.hellospring.content;
 
 import com.example.hellospring.analytics.AnalyticsService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -20,10 +24,10 @@ public class ContentController {
     }
 
     @GetMapping
-    public ContentPage list(@RequestParam(defaultValue = "0") int page,
-                            @RequestParam(defaultValue = "20") int size) {
-        if (page < 0 || size < 1 || size > 100 || (long) page * size > Integer.MAX_VALUE) {
-            throw new IllegalArgumentException("Use page >= 0, size between 1 and 100, and a valid offset");
+    public ContentPage list(@RequestParam(defaultValue = "0") @Min(0) int page,
+                            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+        if ((long) page * size > Integer.MAX_VALUE) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Page offset is too large");
         }
         Page<ContentResponse> result = contents.findPage(page, size);
         return new ContentPage(result.getContent(), result.getNumber(), result.getSize(),
@@ -37,9 +41,12 @@ public class ContentController {
     public ContentResponse get(@PathVariable long id) { return contents.findById(id); }
 
     @GetMapping("/{id}/view")
-    public ContentResponse view(@PathVariable long id) {
+    public ContentResponse view(@PathVariable long id) { return contents.findById(id); }
+
+    @PostMapping("/{id}/view")
+    public ContentResponse recordView(@PathVariable long id, HttpServletRequest request) {
         ContentResponse content = contents.findById(id);
-        analytics.recordView(id);
+        analytics.recordView(id, request.getSession().getId());
         return content;
     }
 

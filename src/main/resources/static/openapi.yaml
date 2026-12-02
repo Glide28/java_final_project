@@ -49,16 +49,21 @@ paths:
       security: [{basicAuth: []}]
       responses:
         '200': {description: Content updated}
+        '409': {description: Concurrent update}
     delete:
       summary: Delete content
       security: [{basicAuth: []}]
       responses:
         '204': {description: Content deleted}
   /contents/{id}/view:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer, format: int64}}
     get:
-      summary: Open content and record a view in Redis
-      parameters:
-        - {name: id, in: path, required: true, schema: {type: integer, format: int64}}
+      summary: Read content without recording a view
+      responses:
+        '200': {description: Content item}
+    post:
+      summary: Read content and record one view per session per minute
       responses:
         '200': {description: Content item}
   /analytics/top:

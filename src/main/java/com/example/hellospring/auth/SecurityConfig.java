@@ -22,8 +22,9 @@ public class SecurityConfig {
         http.csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/auth/register", "/openapi.yaml", "/error").permitAll()
-                        .requestMatchers("/messages/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/contents/**", "/analytics/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/contents/{id}/view").permitAll()
+                        .requestMatchers("/contents", "/contents/**", "/messages", "/messages/**").hasRole("EDITOR")
                         .anyRequest().authenticated())
                 .httpBasic(Customizer.withDefaults());
         return http.build();

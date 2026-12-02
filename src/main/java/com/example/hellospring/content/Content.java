@@ -29,9 +29,9 @@ public class Content {
     @Column(columnDefinition = "text")
     private String episodes;
 
-    // Null for records created before cache versioning was introduced.
-    @Column(length = 36)
-    private String cacheRevision;
+    @Version
+    @Column(nullable = false, columnDefinition = "bigint default 0")
+    private Long version;
 
     public Long getId() { return id; }
     public ContentType getType() { return type; }
@@ -50,6 +50,4 @@ public class Content {
     public void setDurationSeconds(Integer durationSeconds) { this.durationSeconds = durationSeconds; }
     public String getEpisodes() { return episodes; }
     public void setEpisodes(String episodes) { this.episodes = episodes; }
-    public String getCacheRevision() { return cacheRevision; }
-    public void setCacheRevision(String cacheRevision) { this.cacheRevision = cacheRevision; }
 }

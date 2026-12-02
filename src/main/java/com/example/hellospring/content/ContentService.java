@@ -5,20 +5,22 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
-
-import java.util.UUID;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
+@Transactional(propagation = Propagation.NOT_SUPPORTED)
 public class ContentService {
     private final ContentRepository repository;
     private final ContentCache cache;
+    private final TransactionTemplate writes;
 
-    ContentService(ContentRepository repository, ContentCache cache) {
+    ContentService(ContentRepository repository, ContentCache cache, PlatformTransactionManager transactionManager) {
         this.repository = repository;
         this.cache = cache;
+        this.writes = new TransactionTemplate(transactionManager);
     }
 
     @Transactional(readOnly = true)
@@ -27,67 +29,42 @@ public class ContentService {
                 .map(ContentResponse::from);
     }
 
-    @Transactional(readOnly = true)
     public ContentResponse findById(long id) {
-        String revision = repository.findCacheRevision(id).orElse(null);
-        if (revision != null) {
-            ContentResponse cached = cache.get(id, revision);
-            if (cached != null) {
-                return cached;
-            }
+        ContentResponse cached = cache.get(id);
+        if (cached != null) {
+            return cached;
         }
-        Content content = findEntity(id);
-        ContentResponse response = ContentResponse.from(content);
-        cache.save(response, content.getCacheRevision());
+        ContentResponse response = ContentResponse.from(findEntity(id));
+        cache.save(response);
         return response;
     }
 
-    @Transactional
     public ContentResponse create(ContentRequest request) {
-        Content content = new Content();
-        apply(content, request);
-        return saveAndCache(content, null);
+        return writes.execute(status -> {
+            Content content = new Content();
+            apply(content, request);
+            return ContentResponse.from(repository.save(content));
+        });
     }
 
-    @Transactional
     public ContentResponse update(long id, ContentRequest request) {
-        Content content = findEntity(id);
-        String previousRevision = content.getCacheRevision();
-        apply(content, request);
-        return saveAndCache(content, previousRevision);
+        ContentResponse response = writes.execute(status -> {
+            Content content = findEntity(id);
+            apply(content, request);
+            return ContentResponse.from(content);
+        });
+        cache.remove(id);
+        return response;
     }
 
-    @Transactional
     public void delete(long id) {
-        Content content = findEntity(id);
-        String revision = content.getCacheRevision();
-        repository.delete(content);
-        afterCommit(() -> cache.remove(id, revision));
+        writes.executeWithoutResult(status -> repository.delete(findEntity(id)));
+        cache.remove(id);
     }
 
     private Content findEntity(long id) {
         return repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Content not found: " + id));
-    }
-
-    private ContentResponse saveAndCache(Content content, String previousRevision) {
-        String revision = UUID.randomUUID().toString();
-        content.setCacheRevision(revision);
-        ContentResponse response = ContentResponse.from(repository.save(content));
-        afterCommit(() -> {
-            cache.save(response, revision);
-            cache.remove(response.id(), previousRevision);
-        });
-        return response;
-    }
-
-    private void afterCommit(Runnable action) {
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                action.run();
-            }
-        });
     }
 
     private void apply(Content content, ContentRequest request) {

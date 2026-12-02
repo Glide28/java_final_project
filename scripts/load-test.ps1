@@ -1,4 +1,6 @@
 param(
+    [Parameter(Mandatory)]
+    [PSCredential]$Credential,
     [int]$Requests = 100,
     [ValidateSet('nplus1', 'optimized')]
     [string]$Endpoint = 'nplus1'
@@ -9,7 +11,7 @@ $durations = [System.Collections.Generic.List[double]]::new()
 
 1..$Requests | ForEach-Object {
     $watch = [System.Diagnostics.Stopwatch]::StartNew()
-    Invoke-RestMethod -Uri $uri -Method Get | Out-Null
+    Invoke-RestMethod -Uri $uri -Method Get -Authentication Basic -Credential $Credential -AllowUnencryptedAuthentication | Out-Null
     $watch.Stop()
     $durations.Add($watch.Elapsed.TotalMilliseconds)
 }
